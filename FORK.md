@@ -132,8 +132,9 @@ header added by Opensky), and HTTP or non-default ports never receive it.
 - Unit and integration tests live in `test/opencode.test.js`, `test/tts.test.js`,
   `test/speech-player.test.js`, `test/hotkey.test.js` and
   `test/install-piper.test.js`, alongside the existing Opensky checks.
-- `npm run check` passes on the development machine (1743 tests: 1732 passed,
-  11 skipped, 0 failures; Prettier clean).
+- `npm run check` passes on the development machine (1745 tests: 1734 passed,
+  11 skipped, 0 failures; Prettier clean), including the Gemini pre-setup
+  retry tests and the fork-pointed updater URL tests.
 - Real Piper 1.2.0 (`en_US-libritts_r-medium`, speaker 5) and Windows SAPI both
   synthesized valid RIFF WAVs on the development machine.
 - `npm run smoke` passes end-to-end (exit 0) when a tiny Windows helper brings
@@ -144,6 +145,31 @@ header added by Opensky), and HTTP or non-default ports never receive it.
 - An unpacked Windows build (`dist/win-unpacked`) was produced from this
   checkout by reusing the installed 0.9.17 whisper/llama/control binaries;
   package verification passed. It is unsigned and not a release artifact.
+- A full Windows package test build (`dist/release-test`, built from
+  `f439e68` with `--win --x64 --publish never` and the dev app ID override
+  `app.opensky.desktop.dev`) produced `Opensky-0.9.17-win-x64.zip`
+  (230,769,158 bytes, SHA-256
+  `a5cbd3440ac1b3dbf8a9bffe0b2145ba3c846fda11f0c7c6329e72f121b27d86`) and
+  `Opensky-0.9.17-win-x64-Setup.exe` (192,416,189 bytes, SHA-256
+  `fb1c5971230ca11dcd971aa4117348d2c7f68aed1bd7353102231a2313fe3979`), plus
+  `latest.yml` and the blockmap. `Get-AuthenticodeSignature` reports
+  `NotSigned`: no signing certificate is configured. These are local test
+  artifacts, not a published release.
+- Packaging caveat (development laptop, Node 26, electron-builder 26.18.1):
+  the default NSIS `makensis.cmd` entrypoint failed with `unterminated string
+  parsing line at <command line>:42` on the quoted `VIAddVersionKey`
+  arguments. Pointing `ELECTRON_BUILDER_NSIS_DIR` at a legacy-layout copy of
+  the NSIS 3.12 bundle (bundle root plus the real `Bin\makensis.exe`) makes
+  electron-builder invoke the compiler directly, and the build then succeeds.
+  No repository files were changed for this host workaround.
+- Release prerequisites before any public binary: provide a Windows
+  code-signing certificate (`CSC_LINK`/`CSC_KEY_PASSWORD` or the Windows cert
+  store) and set `publisherName` to that certificate's publisher; choose and
+  confirm a fork-specific `appId` rather than shipping upstream's
+  `app.opensky.desktop`; publish a GitHub release with the installer, zip,
+  `latest.yml` and blockmap. Update checks and package publish metadata now
+  point at `dextermichael2003-collab/opensky` (`f439e68`), and no fork GitHub
+  release has been published yet.
 - Live checks in that unpacked build (2026-12-26): Settings → Voice rendered;
   **Speak replies** enabled; Piper voice, Speaker ID, speed, pause and volume
   controls shown; **Test voice** played and completed; changing Speaker ID and
@@ -156,7 +182,8 @@ header added by Opensky), and HTTP or non-default ports never receive it.
   reply when someone at the computer spoke during the test; a quiet rerun
   produced no echo.
 - Still to verify before wider sharing: signed installer/release packaging,
-  a clean interactive smoke pass, and real macOS/Linux runs. SAPI was verified
+  a clean interactive smoke pass, and real macOS/Linux runs. The public repo is
+  source-only until signing and release setup are complete. SAPI was verified
   by real WAV synthesis on Windows rather than through the Settings preview.
 - Automated Piper download/extract is Windows x64 only; macOS/Linux need a
   manually installed Piper and `--from`. SAPI is Windows-only.
