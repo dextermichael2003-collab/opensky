@@ -52,9 +52,9 @@
     "npmRebuild": false,
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/saadkamal/opensky/releases/latest/download/",
+      "url": "https://github.com/dextermichael2003-collab/opensky/releases/latest/download/",
       "publisherName": [
-        "Monstar Lab Pte Ltd"
+        "Dexter Michael"
       ]
     },
     "mac": {
