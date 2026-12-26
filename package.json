@@ -99,6 +99,9 @@
       ]
     },
     "win": {
+      "asarUnpack": [
+        "app/tts-sapi.ps1"
+      ],
       "extraResources": [
         {
           "from": "vendor/whisper/win-${arch}",

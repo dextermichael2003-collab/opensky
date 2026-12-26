@@ -142,7 +142,10 @@ function powershell(env = process.env) {
 }
 
 function sapiScript() {
-  return path.join(__dirname, "tts-sapi.ps1");
+  // PowerShell runs outside Electron and cannot read inside app.asar.
+  return path
+    .join(__dirname, "tts-sapi.ps1")
+    .replace("app.asar" + path.sep, "app.asar.unpacked" + path.sep);
 }
 
 function cleanForSpeech(text) {

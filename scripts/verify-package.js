@@ -117,6 +117,10 @@ function verifyResources(root, electronPlatformName, cpu, projectDir) {
         ". Install dependencies on the target platform before packaging.",
     );
   if (electronPlatformName === "win32") {
+    if (!existsSync(join(root, "app.asar.unpacked", "app", "tts-sapi.ps1")))
+      throw Error(
+        "The Windows speech script must be available outside app.asar.",
+      );
     if (cpu === "x64" && ported.length < 2)
       console.warn(
         "Local AI will be slow on Windows for ARM. Run npm run servers:arm64 before a release.",
