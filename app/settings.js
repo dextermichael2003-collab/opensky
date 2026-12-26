@@ -178,6 +178,87 @@ function checkButton(label) {
   button.disabled = checking;
   return button;
 }
+function speechProblem(error) {
+  $("settings").querySelector(".problem")?.remove();
+  $("settings").append(h("p.problem", { role: "alert" }, tr(reason(error))));
+}
+function speechSave(name, value, restore) {
+  return set(name, value).catch((error) => {
+    restore?.();
+    speechProblem(error);
+  });
+}
+function speechSlider({ label, name, value, min, max, step, format, save }) {
+  const input = h("input.range", {
+    type: "range",
+    min,
+    max,
+    step,
+    value,
+    "aria-label": label,
+  });
+  const shown = h("span.speechValue", null, format(value));
+  const show = () => {
+    shown.textContent = format(Number(input.value));
+  };
+  input.oninput = show;
+  input.onchange = () => {
+    const wanted = Number(input.value);
+    speechSave(name, save ? save(wanted) : wanted, () => {
+      input.value = value;
+      show();
+    });
+  };
+  return row(label, "", h(".speechControl", null, input, shown));
+}
+function speechSelect(label, name, value, voices) {
+  const select = h("select.field.speechSelect", { "aria-label": label });
+  for (const voice of voices)
+    select.append(h("option", { value: voice.id }, voice.id));
+  select.value = value;
+  select.onchange = () =>
+    speechSave(name, select.value, () => {
+      select.value = value;
+    });
+  return row(label, "", select);
+}
+function speechText(label, name, value, placeholder) {
+  const field = h("input.field.speechText", {
+    type: "text",
+    value,
+    placeholder,
+    "aria-label": label,
+    autocomplete: "off",
+    spellcheck: "false",
+    maxlength: 120,
+  });
+  field.onchange = () =>
+    speechSave(name, field.value.trim(), () => {
+      field.value = value;
+    });
+  return row(label, "", field);
+}
+function speechNumber(label, name, value, max) {
+  const field = h("input.field.speechNumber", {
+    type: "number",
+    min: 0,
+    max,
+    step: 1,
+    value,
+    "aria-label": label,
+  });
+  field.onchange = () => {
+    const wanted = Number(field.value);
+    if (!Number.isInteger(wanted) || wanted < 0 || wanted > max) {
+      field.value = value;
+      return;
+    }
+    speechSave(name, wanted, () => {
+      field.value = value;
+    });
+  };
+  return field;
+}
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -400,6 +481,129 @@ const pages = {
     ];
   },
   voice() {
+    const speech = prefs.speech;
+    const enabled = speech?.enabled === true;
+    const available =
+      !!speech && speech.activeEngine && speech.activeEngine !== "none";
+    const piper = speech?.engineAvailable?.piper === true;
+    const sapi = speech?.engineAvailable?.sapi === true;
+    const extra = [];
+    if (enabled && speech && !available) {
+      extra.push(
+        tip(
+          tr("Add Piper and a voice to {path} to speak replies.", {
+            path: speech.home,
+          }),
+          "warn",
+        ),
+      );
+    } else if (enabled && speech && available) {
+      if (piper && sapi)
+        extra.push(
+          row(
+            tr("Voice engine"),
+            "",
+            segments(
+              tr("Voice engine"),
+              [
+                ["piper", tr("Piper")],
+                ["sapi", tr("Windows voice")],
+              ],
+              speech.engine,
+              attempt((engine) => set("speechEngine", engine)),
+            ),
+          ),
+        );
+      if (speech.engine === "piper" && !piper && sapi)
+        extra.push(
+          tip(tr("Piper isn’t available, so Windows voice is used."), "warn"),
+        );
+      if (speech.activeEngine === "piper") {
+        if (speech.voices.length)
+          extra.push(
+            speechSelect(
+              tr("Piper voice"),
+              "speechVoice",
+              speech.voice,
+              speech.voices,
+            ),
+          );
+        if (speech.speakers > 1)
+          extra.push(
+            row(
+              tr("Speaker ID"),
+              tr("Choose 0 to {max}", { max: speech.speakers - 1 }),
+              speechNumber(
+                tr("Speaker ID"),
+                "speechSpeaker",
+                speech.speaker,
+                speech.speakers - 1,
+              ),
+            ),
+          );
+        extra.push(
+          speechSlider({
+            label: tr("Speed"),
+            name: "speechSpeed",
+            value: speech.speed,
+            min: 0.5,
+            max: 2,
+            step: 0.05,
+            format: (value) => Number(value).toFixed(2) + "×",
+          }),
+          speechSlider({
+            label: tr("Sentence pause"),
+            name: "speechPause",
+            value: speech.pause,
+            min: 0,
+            max: 1.5,
+            step: 0.05,
+            format: (value) => Number(value).toFixed(2) + " s",
+          }),
+        );
+      } else if (speech.activeEngine === "sapi") {
+        extra.push(
+          speechText(
+            tr("Windows voice name"),
+            "sapiVoice",
+            speech.sapiVoice,
+            tr("System default"),
+          ),
+          speechSlider({
+            label: tr("Speaking rate"),
+            name: "sapiRate",
+            value: speech.sapiRate,
+            min: -10,
+            max: 10,
+            step: 1,
+            format: (value) => (Number(value) > 0 ? "+" : "") + Number(value),
+          }),
+        );
+      }
+      extra.push(
+        speechSlider({
+          label: tr("Volume"),
+          name: "speechVolume",
+          value: Math.round(speech.volume * 100),
+          min: 0,
+          max: 100,
+          step: 1,
+          format: (value) => Math.round(Number(value)) + "%",
+          save: (value) => value / 100,
+        }),
+        two(
+          btn(
+            "sec",
+            tr("Test voice"),
+            quietly(() => sky.invoke("speak", tr("This is how I sound."))),
+          ),
+          btn("sec", tr("Stop"), () => sky.send("stopSpeech")),
+        ),
+      );
+    }
+    const pttKeys = (
+      prefs.pttKeys?.length ? prefs.pttKeys : ["Ctrl", "Alt", "Space"]
+    ).join(" + ");
     return [
       toggles(
         tr("Voice"),
@@ -425,6 +629,20 @@ const pages = {
           attempt((on) => set("autoListen", on)),
         ),
       hearing(),
+      prefs.pttAvailable
+        ? tip(
+            tr("Press {keys} to talk and press again to stop.", {
+              keys: pttKeys,
+            }),
+          )
+        : tip(tr("The push-to-talk shortcut isn’t available here."), "warn"),
+      toggles(
+        tr("Speak replies"),
+        tr("Read answers aloud on this computer"),
+        enabled,
+        attempt((on) => set("speakReplies", on)),
+      ),
+      ...extra,
     ];
   },
   language() {
@@ -887,6 +1105,7 @@ function go(next) {
 }
 function openSettings(next = "main") {
   if (prefs?.wayland) return;
+  if (typeof stopSpeech === "function") stopSpeech();
   closeSheet();
   positions.clear();
   page = "";

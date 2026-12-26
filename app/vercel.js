@@ -3,6 +3,7 @@ const { complete } = require("./complete");
 const { ready, transcribe } = require("./local-services");
 const { normalizeBaseUrl, chatCompletionsPath } = require("./gateway-url");
 const { validModel, hasCapability } = require("./providers");
+const { isOpenCodeGo } = require("./opencode");
 
 const base = "https://ai-gateway.vercel.sh/v1";
 async function gatewayModels(request = fetch) {
@@ -57,6 +58,13 @@ class CustomGateway extends WhisperGateway {
     super(key, options, request);
     const root = normalizeBaseUrl(options.baseUrl);
     this.endpoint = root + chatCompletionsPath(root);
+    const session =
+      typeof this.opencodeSession === "string" ? this.opencodeSession : "";
+    if (session && isOpenCodeGo(root))
+      this.headers = {
+        ...this.headers,
+        "x-opencode-session": session,
+      };
   }
 }
 

@@ -2827,6 +2827,88 @@ const traditionalChinese = {
     "請從已安裝的 Ollama 模型中選擇能看懂螢幕內容的模型。",
 };
 
+Object.assign(korean, {
+  "Speak replies": "답장 읽어 주기",
+  "Read answers aloud on this computer":
+    "이 컴퓨터에서 답변을 소리 내어 읽습니다",
+  "Add Piper and a voice to {path} to speak replies.":
+    "{path}에 Piper와 음성을 추가하면 답장을 읽어 줄 수 있습니다.",
+  "Voice engine": "음성 엔진",
+  Piper: "Piper",
+  "Windows voice": "Windows 음성",
+  "Piper isn’t available, so Windows voice is used.":
+    "Piper를 사용할 수 없어 Windows 음성을 사용합니다.",
+  "Piper voice": "Piper 음성",
+  "Speaker ID": "화자 ID",
+  "Choose 0 to {max}": "0에서 {max} 사이 선택",
+  Speed: "속도",
+  "Sentence pause": "문장 사이 멈춤",
+  "Windows voice name": "Windows 음성 이름",
+  "System default": "시스템 기본값",
+  "Speaking rate": "말하기 속도",
+  Volume: "음량",
+  "Test voice": "음성 시험",
+  "This is how I sound.": "이것이 제 목소리입니다.",
+  "Press {keys} to talk and press again to stop.":
+    "{keys} 키를 눌러 말하고 다시 눌러 중지하세요.",
+  "The push-to-talk shortcut isn’t available here.":
+    "여기서는 눌러서 말하기 단축키를 사용할 수 없습니다.",
+});
+
+Object.assign(simplifiedChinese, {
+  "Speak replies": "朗读回复",
+  "Read answers aloud on this computer": "在这台计算机上朗读回答",
+  "Add Piper and a voice to {path} to speak replies.":
+    "请将 Piper 和语音放入 {path} 以朗读回复。",
+  "Voice engine": "语音引擎",
+  Piper: "Piper",
+  "Windows voice": "Windows 语音",
+  "Piper isn’t available, so Windows voice is used.":
+    "Piper 不可用，因此使用 Windows 语音。",
+  "Piper voice": "Piper 语音",
+  "Speaker ID": "说话人 ID",
+  "Choose 0 to {max}": "选择 0 到 {max}",
+  Speed: "语速",
+  "Sentence pause": "句间停顿",
+  "Windows voice name": "Windows 语音名称",
+  "System default": "系统默认",
+  "Speaking rate": "语速",
+  Volume: "音量",
+  "Test voice": "测试语音",
+  "This is how I sound.": "这是我的声音。",
+  "Press {keys} to talk and press again to stop.":
+    "按 {keys} 说话，再按一次停止。",
+  "The push-to-talk shortcut isn’t available here.":
+    "此处无法使用按住说话快捷键。",
+});
+
+Object.assign(traditionalChinese, {
+  "Speak replies": "朗讀回覆",
+  "Read answers aloud on this computer": "在這台電腦上朗讀回答",
+  "Add Piper and a voice to {path} to speak replies.":
+    "請將 Piper 和語音放入 {path} 以朗讀回覆。",
+  "Voice engine": "語音引擎",
+  Piper: "Piper",
+  "Windows voice": "Windows 語音",
+  "Piper isn’t available, so Windows voice is used.":
+    "Piper 無法使用，因此使用 Windows 語音。",
+  "Piper voice": "Piper 語音",
+  "Speaker ID": "說話者 ID",
+  "Choose 0 to {max}": "選擇 0 到 {max}",
+  Speed: "語速",
+  "Sentence pause": "句間停頓",
+  "Windows voice name": "Windows 語音名稱",
+  "System default": "系統預設",
+  "Speaking rate": "語速",
+  Volume: "音量",
+  "Test voice": "測試語音",
+  "This is how I sound.": "這是我的聲音。",
+  "Press {keys} to talk and press again to stop.":
+    "按 {keys} 說話，再按一次停止。",
+  "The push-to-talk shortcut isn’t available here.":
+    "此處無法使用按住說話快速鍵。",
+});
+
 const translations = {
   __proto__: null,
   ko: korean,

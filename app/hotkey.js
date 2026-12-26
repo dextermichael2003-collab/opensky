@@ -91,6 +91,23 @@ async function conflict(value, platform = process.platform, run) {
 }
 
 const standards = ["Control+Space", "Alt+Space", "Control+Alt+Space"];
+// The second, voice-first shortcut. Ctrl+Space still opens the text prompt, so
+// people can keep listening off by default while holding a dedicated way to
+// start and stop the microphone.
+const pushToTalk = "Control+Alt+Space";
+function registerPushToTalk(globalShortcut, toggle, accelerator = pushToTalk) {
+  if (
+    !accelerator ||
+    typeof toggle !== "function" ||
+    globalShortcut.isRegistered(accelerator)
+  )
+    return false;
+  try {
+    return globalShortcut.register(accelerator, toggle) === true;
+  } catch {
+    return false;
+  }
+}
 // Holds the one shortcut that opens Opensky from any app.
 class Hotkey {
   constructor(globalShortcut, toggle, { platform, run } = {}) {
@@ -155,4 +172,11 @@ class Hotkey {
     return { value };
   }
 }
-module.exports = { Hotkey, parse, labels, conflict };
+module.exports = {
+  Hotkey,
+  parse,
+  labels,
+  conflict,
+  pushToTalk,
+  registerPushToTalk,
+};

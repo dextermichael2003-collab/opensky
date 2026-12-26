@@ -105,7 +105,9 @@ const { setOption } = require("./options");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
-const { Hotkey, labels } = require("./hotkey");
+const { Hotkey, labels, pushToTalk, registerPushToTalk } = require("./hotkey");
+const { Tts } = require("./tts");
+const openCode = require("./opencode");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const { OnDevice } = require("./on-device");
@@ -255,6 +257,8 @@ let bar,
   hotkey,
   onDevice,
   live,
+  tts,
+  pttRegistered = false,
   voice = false,
   busy = false,
   epoch = 0,
@@ -321,6 +325,11 @@ function end(kind, data) {
   });
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
+  if (kind === "reply" && typeof data === "string") speakReply(data);
+}
+function speakReply(text) {
+  if (config.speakReplies !== true || !tts || setup?.active) return;
+  tts.speak(text, config).catch(() => {});
 }
 // Messages reach us translated. Keep the original to tell what went wrong.
 const originals = new Map();
@@ -869,6 +878,7 @@ function change(name, value) {
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
   write(next);
+  if (name === "speakReplies" && value === false) tts?.stop();
   if (name === "oneWindow" || name === "shareControls") request = undefined;
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
@@ -928,6 +938,9 @@ function settings() {
     shortcut,
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
+    speech: tts?.snapshot(config),
+    pttKeys: labels(pushToTalk),
+    pttAvailable: pttRegistered,
     show: config.show || "both",
     screens: manyScreens && !windowOnly.active ? workScreen.options() : [],
     oneWindow: windowOnly.active,
@@ -1202,6 +1215,7 @@ handle("inspectServer", (address, key, name) =>
     typeof key === "string" && key ? key.trim() : readSavedServerKey(address),
     fetch,
     name,
+    openCode.headers(address, app.getPath("userData")),
   ).catch((error) => {
     throw error.text ? Error(tr(error.text, error.values)) : error;
   }),
@@ -1229,6 +1243,9 @@ handle("models", async () => {
         await inspectServer(
           config.customBaseUrl,
           readSavedServerKey(config.customBaseUrl),
+          fetch,
+          "",
+          openCode.headers(config.customBaseUrl, app.getPath("userData")),
         )
       ).models.filter((m) => m.sees !== false && !m.busy),
   }[id];
@@ -1399,6 +1416,32 @@ function open() {
   if (waylandOnly || config.onboarded) return show();
   if (setup.active) return setup.returnToWindow();
   return setup.open(config.setupStep || "welcome");
+}
+// A second shortcut starts or stops the microphone, cutting any spoken reply
+// before the microphone opens. Ctrl+Space still opens the text prompt.
+async function togglePushToTalk() {
+  if (waylandOnly || setup?.active) return;
+  tts?.stop();
+  if (voice) {
+    stop();
+    return;
+  }
+  if (config.voice === false || !bar || bar.isDestroyed()) return;
+  if (!config.onboarded) {
+    open();
+    return;
+  }
+  if (!configured()) {
+    setup?.open("ai");
+    return;
+  }
+  await show({ listen: false });
+  if (windowOnly.active) {
+    if (bar && !bar.isDestroyed())
+      end("note", tr("Type your request while One window only is on."));
+    return;
+  }
+  if (!bar.isDestroyed()) ui("ptt");
 }
 // What the menu says. Trouble comes first, with the way to fix it.
 function presenceState() {
@@ -1907,6 +1950,7 @@ async function followedStep(action, { hand, atApp }) {
 }
 function cancel({ keepWarm = true } = {}) {
   clearThinkingBar();
+  tts?.stop();
   browser.cancel();
   // Words can interrupt before we know the whole command.
   guard.reset(numbers.active, { keepWarm });
@@ -3261,7 +3305,14 @@ function connect() {
     tr: trace,
     provider: mode,
     model: modelSettings(config, providerEnv)[mode],
-    ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
+    ...(mode === "custom"
+      ? {
+          baseUrl: config.customBaseUrl,
+          ...(openCode.isOpenCodeGo(config.customBaseUrl)
+            ? { opencodeSession: openCode.session(app.getPath("userData")) }
+            : {}),
+        }
+      : {}),
     ...(mode === "here"
       ? {
           server: () => onDevice.start(),
@@ -3456,6 +3507,12 @@ function connect() {
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
 });
+handle("speak", async (text) => {
+  if (!tts || typeof text !== "string" || !text.trim() || text.length > 600)
+    return false;
+  const result = await tts.speak(text.trim(), config);
+  return result.spoken === true;
+});
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
@@ -3486,6 +3543,9 @@ ipcMain.on("stop", (event, reason) => {
   if (event.sender === bar?.webContents && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
   stop();
+});
+ipcMain.on("stopSpeech", (event) => {
+  if (fromBar(event)) tts?.stop();
 });
 ipcMain.on("quit", (event) => {
   if (event.sender === bar?.webContents) app.quit();
@@ -3527,6 +3587,7 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
   }
 });
 async function startListening(requested, automatic) {
+  tts?.stop();
   if (windowOnly.active) {
     if (!automatic)
       end("note", tr("Type your request while One window only is on."));
@@ -4184,6 +4245,7 @@ function cleanup() {
   updates.close();
   driver.close?.();
   closeLabelWorker();
+  tts?.stop();
   live?.close();
   live = null;
   auth?.close();
@@ -4255,6 +4317,16 @@ else
     bar = windowFor("bar", compact);
     if (windows) trueFocus(bar, () => driver.active());
     toBar = mail(bar.webContents);
+    tts = new Tts({
+      userData: app.getPath("userData"),
+      resourcesPath: app.isPackaged
+        ? process.resourcesPath
+        : path.join(__dirname, "..", "vendor"),
+      env: process.env,
+      play: ({ audio, volume }) => ui("speak", { audio, volume }),
+      stopPlayback: () => ui("speakStop"),
+      log: (message) => console.warn("Speech:", message),
+    });
     visibility = new Visibility(bar, driver, driver.leaving && barLeaves);
     if (waylandOnly)
       bar.on("blur", () => {
@@ -4338,6 +4410,9 @@ else
     if (!driver.gnome && !waylandOnly)
       hotkey.start(config.shortcut).then((value) => {
         shortcut = value;
+        pttRegistered = registerPushToTalk(globalShortcut, () => {
+          togglePushToTalk().catch(() => {});
+        });
         refreshSettings();
         presence.refresh();
       });

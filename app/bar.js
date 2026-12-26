@@ -9,6 +9,25 @@ closeReply.append(draw("close"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
 
+// Spoken replies play in this renderer so Chromium's echo cancellation can
+// remove them from the microphone Opensky keeps listening on.
+const ReplySpeaker =
+  typeof SpeechPlayer === "function"
+    ? SpeechPlayer
+    : class {
+        stop() {}
+        async play() {
+          return false;
+        }
+      };
+const replyPlayer = new ReplySpeaker();
+function stopSpeech() {
+  replyPlayer.stop();
+}
+function playSpeech(data) {
+  replyPlayer.play(data?.audio, data?.volume);
+}
+
 let prefs,
   lesson,
   // What the bar is doing. Only the main process changes it, except for a
@@ -340,6 +359,7 @@ panel.onmouseleave = () => {
   refresh();
 };
 input.oninput = () => {
+  stopSpeech();
   refresh();
   if (!lesson && !prefs?.wayland && input.value.length === 1) sky.send("warm");
 };
@@ -364,6 +384,7 @@ function releaseDisplay() {
   current?.getTracks().forEach((t) => t.stop());
 }
 function reset() {
+  stopSpeech();
   version++;
   releaseDisplay();
   clearTimeout(audioTimer);
@@ -376,6 +397,7 @@ function reset() {
   refresh();
 }
 async function startVoice(automatic, trialId) {
+  stopSpeech();
   const v = version;
   const session = await sky.invoke("voice", automatic, trialId);
   if (v !== version || !session) return;
@@ -443,6 +465,7 @@ async function startVoice(automatic, trialId) {
 }
 $("command").onsubmit = async (e) => {
   e.preventDefault();
+  stopSpeech();
   if (input.value.trim()) {
     clearTimeout(startErrorTimer);
     closeSheet();
@@ -521,11 +544,15 @@ function typeInstead(e) {
 }
 closeReply.onclick = () => {
   if (closeReply.hidden || $("sheet").dataset.kind !== "reply") return;
+  stopSpeech();
   closeSheet();
   refresh();
   sky.send("hide");
 };
-$("stop").onclick = () => sky.send("stop");
+$("stop").onclick = () => {
+  stopSpeech();
+  sky.send("stop");
+};
 $("carry").onclick = () => sky.send("next", "carry");
 document.onkeydown = (e) => {
   if (e.isComposing) return;
@@ -830,6 +857,16 @@ sky.on("ui", async (name, data) => {
       if (!voice) beginVoice(false, data);
       // Carry on can arrive before the first transcript, with the mic still on.
       else if (mode === "paused") show("listening");
+      break;
+    case "ptt":
+      if (!voice) beginVoice(true);
+      else if (mode === "paused") show("listening");
+      break;
+    case "speak":
+      playSpeech(data);
+      break;
+    case "speakStop":
+      stopSpeech();
       break;
     case "review":
       // The question has its own window, right on top of the bar.

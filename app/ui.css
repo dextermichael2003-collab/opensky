@@ -537,6 +537,44 @@ button.ln:disabled {
   padding: 0 13px;
   place-items: center;
 }
+/* Spoken reply controls */
+.range {
+  accent-color: var(--color-accent);
+  flex: 1;
+  min-width: 0;
+}
+.speechControl {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  width: 148px;
+}
+.speechValue {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: right;
+}
+.field.speechSelect,
+.field.speechNumber,
+.field.speechText {
+  font-family: var(--ui);
+  font-size: var(--size-label);
+  height: 34px;
+  padding: 0 10px;
+}
+.field.speechSelect {
+  max-width: 100%;
+  width: 190px;
+}
+.field.speechNumber {
+  width: 76px;
+  text-align: right;
+}
+.field.speechText {
+  width: 170px;
+}
 .sr {
   clip-path: inset(50%);
   height: 1px;

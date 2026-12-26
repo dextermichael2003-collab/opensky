@@ -8,6 +8,43 @@ const options = {
   voice: flag,
   autoListen: flag,
   localVoice: flag,
+  speakReplies: flag,
+  speechEngine: (value) => ["piper", "sapi"].includes(value),
+  speechVoice: (value) =>
+    typeof value === "string" &&
+    (value === "" || /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(value)),
+  speechSpeaker: (value) =>
+    Number.isInteger(value) && value >= 0 && value <= 65535,
+  speechSpeed: (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0.5 &&
+    value <= 2,
+  speechVolume: (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1,
+  speechPause: (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1.5,
+  speechNoiseScale: (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1.5,
+  speechNoiseW: (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1.5,
+  sapiVoice: (value) =>
+    typeof value === "string" &&
+    value.length <= 120 &&
+    /^[A-Za-z0-9 ._-]*$/.test(value),
+  sapiRate: (value) => Number.isInteger(value) && value >= -10 && value <= 10,
   slow: flag,
   shareControls: flag,
   oneWindow: flag,

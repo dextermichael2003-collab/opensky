@@ -1,0 +1,152 @@
+# Opensky customization fork
+
+**Status: under active development and testing.** This fork
+(`dextermichael2003-collab/opensky`) adds local features to
+[saadkamal/opensky](https://github.com/saadkamal/opensky). Expect rough edges;
+the features are being tested in the fork before anything is offered upstream.
+No upstream pull request, issue or announcement has been sent for these changes.
+
+## What is added
+
+| Feature                                                                                                                                                                           | Where it lives                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| OpenCode Go support in the custom OpenAI-compatible gateway: a stable `x-opencode-session` header for model listing and chat, sent only to `https://opencode.ai/inference/go/...` | `app/opencode.js`, `app/vercel.js`, `app/chat-completions.js`, `app/connections.js`, `app/main.js` |
+| Local spoken replies with Piper, played as WebAudio inside Opensky’s bar so Chromium echo cancellation keeps full-duplex listening clear                                          | `app/tts.js`, `app/speech-player.js`, `app/bar.js`, `app/settings.js`, `app/main.js`               |
+| Voice settings in Settings → Voice: enable, engine, Piper voice, Speaker ID, speed, sentence pause, volume, SAPI voice/rate fallback, Test voice and Stop                         | `app/settings.js`, `app/options.js`, `app/ui.css`                                                  |
+| Second global shortcut `Ctrl+Alt+Space` for push-to-talk (starts or stops listening, cutting speech first). `Ctrl+Space` still opens the text prompt                              | `app/hotkey.js`, `app/main.js`, `app/bar.js`                                                       |
+| Local speech provisioning script (pinned Piper 1.2.0 Windows x64 build + `en_US-libritts_r-medium` voice, SHA-256 checked), or copy from an existing Piper/voices folder          | `scripts/install-piper.js`                                                                         |
+
+The upstream private local model on this computer (Qwen3-VL 2B) and “Your own
+server” connections (for example Ollama on the LAN) are unchanged and remain
+available when you want to avoid paid cloud models. Spoken replies themselves
+add no cloud calls: Piper or Windows SAPI runs on this computer.
+
+If you previously used separate companion helpers (a loopback OpenCode relay, a
+speech bridge/voice panel, or a `Ctrl+Alt+Space` helper), turn those Startup
+entries off before testing this fork. Otherwise the old PTT helper can own
+`Ctrl+Alt+Space`, and the old speech bridge can play replies a second time. These
+pieces are native here.
+
+## Spoken replies
+
+### 1. Add Piper and a voice
+
+On Windows x64, download the pinned Piper build and voice into Opensky’s user
+data folder (about 100 MB):
+
+```powershell
+node scripts/install-piper.js
+```
+
+The script checks these SHA-256 digests before keeping a file:
+
+- Piper release zip: `f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea`
+- Piper executable: `96f3da3811151580073e40bb4dd20eb0fb8115f5f5f76e2fb54282b3edfa5c1f`
+- `en_US-libritts_r-medium.onnx`: `10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195`
+- `en_US-libritts_r-medium.onnx.json`: `b471dc60d2d8335e819c393d196d6fbf792817f40051257b269878505bc9afb3`
+
+If you already have a `piper/` folder and a `voices/` folder, copy them instead
+(this is the portable path on macOS/Linux too):
+
+```powershell
+node scripts/install-piper.js --from C:\path\to\folder
+```
+
+`--from` copies `piper/` and voice files (`*.onnx` with their `.onnx.json`) into
+the same locations. `--home <folder>` writes somewhere else; to make Opensky use
+that folder, set `OPENSKY_SPEECH_HOME` before starting it. The default
+destination is Opensky’s user data folder (`%APPDATA%\Opensky` on Windows).
+
+The repository does not commit Piper binaries or voice models.
+
+### 2. Turn it on
+
+Restart Opensky, open **Settings → Voice**, and turn on **Speak replies**.
+
+- **Piper** settings: Piper voice, Speaker ID (shown for multi-speaker voices
+  such as `en_US-libritts_r-medium`, 0–903), Speed (0.5–2.0×), Sentence pause
+  (0–1.5 s), and Volume.
+- **Windows SAPI fallback**: used when Piper is missing on Windows, or when you
+  choose **Windows voice**. It has a Windows voice name (blank means the system
+  default) and Speaking rate (−10 to +10), plus Volume. SAPI audio is also
+  generated to a temporary WAV and played through Opensky’s renderer.
+- **Test voice** speaks a short sample; **Stop** cuts it off. Changes apply to
+  the next reply.
+
+Spoken replies read final answer replies (`kind: "reply"`), not every status
+line or built-in “Done” action. To keep spoken answers to one or two short
+sentences, set **Settings → More → Instructions** to something like:
+
+> Keep replies to one or two short sentences. Do not read code blocks or URLs aloud.
+
+### 3. Full-duplex behaviour
+
+The bar’s microphone stays on while a reply is spoken. The reply WAV is sent as
+decoded audio to Opensky’s own renderer and played through WebAudio, so
+Chromium’s `echoCancellation` on the microphone can cancel it from the capture
+stream. Starting another request, pressing **Stop**, opening Settings, typing in
+the bar, or pressing the push-to-talk shortcut cuts the current speech. Each
+reply replaces the previous one.
+
+Temporary WAVs live in `<user data>/tts-tmp` (or `$OPENSKY_SPEECH_HOME/tts-tmp`)
+and are deleted after reading; older leftovers are pruned after 15 minutes.
+Reply text is passed to the local speech process on stdin and is not logged.
+The only data sent to the bar is the generated audio bytes for playback.
+
+## Push-to-talk: `Ctrl+Alt+Space`
+
+- **`Ctrl+Space`** keeps its upstream meaning: open the bar for typing (or
+  start listening when “Start listening when Opensky opens” is on).
+- **`Ctrl+Alt+Space`** cuts any playing reply, opens the bar and starts voice
+  capture. Press it again while listening to stop the microphone. If Opensky is
+  already listening during a full-duplex reply, it stops listening.
+- If `Ctrl+Alt+Space` is already taken, or the main shortcut had to fall back to
+  it, Settings → Voice shows that push-to-talk is unavailable instead of
+  claiming it works. On GNOME/Wayland-only sessions app shortcuts are not
+  registered, so this shortcut is unavailable there too.
+- If you are not set up yet, push-to-talk opens setup; if no AI is configured
+  yet, it opens the AI setup page.
+
+## OpenCode Go without a relay
+
+Before this fork, Opensky used a loopback relay on `127.0.0.1:8790` that added
+`x-opencode-session` to requests. The fork now does that itself:
+
+1. Open **Settings → Your AI → Switch**, choose **Connect your own server**
+   (or use the setup flow).
+2. Enter the base URL `https://opencode.ai/inference/go/openai/v1`, paste your
+   OpenCode Go key, fetch or type the model (for example `deepseek-v4.1-flash`),
+   and press **Continue** / **Connect**.
+3. Changing the base URL clears the previously saved key by design, so paste the
+   key for this address when switching from the old relay URL.
+
+The session id is generated once, stored in `<user data>/opencode-session`, and
+sent only as `x-opencode-session` to `https://opencode.ai` on the two OpenCode
+Go v1 paths (`/inference/go/openai/v1` or `/inference/go/v1`), including `/models`,
+model tests and `/chat/completions`. It is not an API key and is never sent to
+other custom servers. Loopback/relay URLs keep working unchanged (without this
+header added by Opensky), and HTTP or non-default ports never receive it.
+
+## Verification and current limits
+
+- Unit and integration tests live in `test/opencode.test.js`, `test/tts.test.js`,
+  `test/speech-player.test.js`, `test/hotkey.test.js` and
+  `test/install-piper.test.js`, alongside the existing Opensky checks.
+- `npm run check` passes on the development machine (1743 tests: 1732 passed,
+  11 skipped, 0 failures; Prettier clean).
+- Real Piper 1.2.0 (`en_US-libritts_r-medium`, speaker 5) and Windows SAPI both
+  synthesized valid RIFF WAVs on the development machine.
+- `npm run smoke` reaches Setup and then times out at the synthetic Tab focus
+  handoff (“the practice heading to receive focus”). The untouched upstream
+  commit fails at the exact same point on this machine with the live desktop
+  open, so it is a foreground-focus limitation here. Re-run smoke in a clean
+  desktop session or CI before sharing more widely.
+- The new Settings → Voice controls and live full-duplex audio still need a
+  visual/live pass in the fork’s own window. Unit tests cover speech settings,
+  audio playback/cancellation, reply cleaning, OpenCode header scoping and the
+  installer; packaging and signing have not been produced yet.
+- Automated Piper download/extract is Windows x64 only; macOS/Linux need a
+  manually installed Piper and `--from`. SAPI is Windows-only.
+
+Upstream focus (until 31 December 2026) is bug fixes; these are fork
+customizations and are not being submitted upstream yet.
