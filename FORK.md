@@ -151,7 +151,9 @@ header added by Opensky), and HTTP or non-default ports never receive it.
 ## Community PR and fork scan (2026-12-26)
 
 I checked the open upstream PRs and active forks before deciding what to borrow.
-Nothing from them is copied into this fork yet.
+Nothing from them is copied into this fork yet. A fuller catalog with links,
+effort/risk notes and port/watch/skip recommendations is in
+[FORK_CANDIDATES.md](FORK_CANDIDATES.md).
 
 - **Open upstream PRs:** `#873` (saadkamal, real scrolls ending with “Did that
   work?”), `#871` (DeputyFifeofMayberry, draft: let an API-key/custom-server AI
