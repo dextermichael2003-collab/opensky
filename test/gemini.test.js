@@ -587,6 +587,42 @@ test("Gemini Live retries a reset before the socket opens, without replaying inp
   assert.equal(bot.ws.sent.length, 1);
   assert.ok(bot.ws.sent[0].setup);
 });
+test("Gemini Live retries a transient close before setup completes", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { bot, errors } = setup(t);
+  const ready = bot.voiceReady();
+  const first = bot.ws;
+  const secondSocket = Promise.withResolvers();
+  bot.Socket = class extends Socket {
+    constructor(...args) {
+      super(...args);
+      secondSocket.resolve(this);
+    }
+  };
+  first.open();
+  first.close();
+  t.mock.timers.tick(400);
+  const second = await secondSocket.promise;
+  assert.notEqual(second, first);
+  second.open();
+  second.message({ setupComplete: {} });
+  await ready;
+  assert.equal(bot.ready, true);
+  assert.deepEqual(errors, []);
+  assert.equal(first.sent.length, 1);
+  assert.equal(first.sent[0].setup.model, "models/gemini-4-live");
+  assert.equal(second.sent.length, 1);
+  assert.equal(second.sent[0].setup.model, "models/gemini-4-live");
+});
+test("Gemini Live does not retry a close after setup completes", async (t) => {
+  const { bot, errors } = setup(t);
+  const socket = await start(bot);
+  socket.close();
+  assert.deepEqual(errors, [
+    "Gemini Live disconnected. Start again to reconnect.",
+  ]);
+  assert.equal(bot.ws, null);
+});
 for (const reason of ["ECONNRESET", "503"]) {
   test(`typed Gemini request keeps its original deadline after ${reason}`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });

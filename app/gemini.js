@@ -18,6 +18,7 @@ const { ProxiedSocket } = require("./proxy");
 
 const jpeg = "data:image/jpeg;base64,";
 const frameInterval = 1000;
+const retryableCloseCodes = new Set([1000, 1001, 1006, 1011, 1012, 1013, 1014]);
 // Google can split a word as easily as it splits two words. Only restore
 // a space at a transcript boundary if the visible text for this same turn
 // agrees character for character. Never use it to interpret a command.
@@ -248,6 +249,8 @@ class Gemini {
       });
       ws.on("close", (code, reason) => {
         if (!current()) return;
+        if (!this.ready && retry && retryableCloseCodes.has(code))
+          return retryHandshake();
         if (this.direct && code === 1007) {
           const message = googleLocationError(reason?.toString());
           if (message) return fail(this.tr?.(message) ?? message);

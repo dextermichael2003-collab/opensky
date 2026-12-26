@@ -136,11 +136,11 @@ header added by Opensky), and HTTP or non-default ports never receive it.
   11 skipped, 0 failures; Prettier clean).
 - Real Piper 1.2.0 (`en_US-libritts_r-medium`, speaker 5) and Windows SAPI both
   synthesized valid RIFF WAVs on the development machine.
-- `npm run smoke` reaches Setup and then times out at the synthetic Tab focus
-  handoff (“the practice heading to receive focus”). The untouched upstream
-  commit fails identically here, including with the live app and helpers
-  stopped, so it is an automation/foreground-focus limitation. Re-run smoke from
-  a clean interactive desktop or CI before sharing more widely.
+- `npm run smoke` passes end-to-end (exit 0) when a tiny Windows helper brings
+  the smoke bar window to the foreground once before the practice Tab handoff;
+  without that helper it times out at the synthetic focus handoff here, and the
+  untouched upstream commit fails identically. Treat the helper as a test-host
+  workaround and still validate smoke on a normal interactive desktop or CI.
 - An unpacked Windows build (`dist/win-unpacked`) was produced from this
   checkout by reusing the installed 0.9.17 whisper/llama/control binaries;
   package verification passed. It is unsigned and not a release artifact.
@@ -164,7 +164,8 @@ header added by Opensky), and HTTP or non-default ports never receive it.
 ## Community PR and fork scan (2026-12-26)
 
 I checked the open upstream PRs and active forks before deciding what to borrow.
-Nothing from them is copied into this fork yet. A fuller catalog with links,
+The only idea ported so far is the small Gemini pre-setup close retry from
+devendrati’s fork; the rest are not copied. A fuller catalog with links,
 effort/risk notes and port/watch/skip recommendations is in
 [FORK_CANDIDATES.md](FORK_CANDIDATES.md).
 
