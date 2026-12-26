@@ -5,6 +5,10 @@
 [saadkamal/opensky](https://github.com/saadkamal/opensky). Expect rough edges;
 the features are being tested in the fork before anything is offered upstream.
 No upstream pull request, issue or announcement has been sent for these changes.
+An unsigned Windows x64 prerelease test package is available for early
+feedback at
+[`v0.9.17-unsigned-preview`](https://github.com/dextermichael2003-collab/opensky/releases/tag/v0.9.17-unsigned-preview);
+see [SIGNING.md](SIGNING.md) for signing and stable-release prerequisites.
 
 ## What is added
 
@@ -166,10 +170,13 @@ header added by Opensky), and HTTP or non-default ports never receive it.
   code-signing certificate (`CSC_LINK`/`CSC_KEY_PASSWORD` or the Windows cert
   store) and set `publisherName` to that certificate's publisher; choose and
   confirm a fork-specific `appId` rather than shipping upstream's
-  `app.opensky.desktop`; publish a GitHub release with the installer, zip,
-  `latest.yml` and blockmap. Update checks and package publish metadata now
-  point at `dextermichael2003-collab/opensky` (`f439e68`), and no fork GitHub
-  release has been published yet.
+  `app.opensky.desktop`; publish a stable GitHub release with the installer,
+  zip, `latest.yml` and blockmap. Update checks and package publish metadata
+  point at `dextermichael2003-collab/opensky` (`f439e68`). An unsigned
+  prerelease (`v0.9.17-unsigned-preview`, tagged at `f8d63a7`) is published
+  with only the Setup.exe and zip for early testing; the updater ignores
+  prereleases and non-semver tags. See [SIGNING.md](SIGNING.md) for signing
+  options and verification steps.
 - Live checks in that unpacked build (2026-12-26): Settings → Voice rendered;
   **Speak replies** enabled; Piper voice, Speaker ID, speed, pause and volume
   controls shown; **Test voice** played and completed; changing Speaker ID and
@@ -182,9 +189,12 @@ header added by Opensky), and HTTP or non-default ports never receive it.
   reply when someone at the computer spoke during the test; a quiet rerun
   produced no echo.
 - Still to verify before wider sharing: signed installer/release packaging,
-  a clean interactive smoke pass, and real macOS/Linux runs. The public repo is
-  source-only until signing and release setup are complete. SAPI was verified
-  by real WAV synthesis on Windows rather than through the Settings preview.
+  a clean interactive smoke pass, and real macOS/Linux runs. Raw
+  `npm run smoke` was retried without the helper on 2026-12-26 and still timed
+  out at the same Setup focus handoff on the automation desktop. The unsigned
+  Windows prerelease remains a development preview until signing and release
+  checks are complete. SAPI was verified by real WAV synthesis on Windows
+  rather than through the Settings preview.
 - Automated Piper download/extract is Windows x64 only; macOS/Linux need a
   manually installed Piper and `--from`. SAPI is Windows-only.
 
