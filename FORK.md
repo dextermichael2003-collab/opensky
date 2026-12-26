@@ -138,13 +138,26 @@ header added by Opensky), and HTTP or non-default ports never receive it.
   synthesized valid RIFF WAVs on the development machine.
 - `npm run smoke` reaches Setup and then times out at the synthetic Tab focus
   handoff (“the practice heading to receive focus”). The untouched upstream
-  commit fails at the exact same point on this machine with the live desktop
-  open, so it is a foreground-focus limitation here. Re-run smoke in a clean
-  desktop session or CI before sharing more widely.
-- The new Settings → Voice controls and live full-duplex audio still need a
-  visual/live pass in the fork’s own window. Unit tests cover speech settings,
-  audio playback/cancellation, reply cleaning, OpenCode header scoping and the
-  installer; packaging and signing have not been produced yet.
+  commit fails identically here, including with the live app and helpers
+  stopped, so it is an automation/foreground-focus limitation. Re-run smoke from
+  a clean interactive desktop or CI before sharing more widely.
+- An unpacked Windows build (`dist/win-unpacked`) was produced from this
+  checkout by reusing the installed 0.9.17 whisper/llama/control binaries;
+  package verification passed. It is unsigned and not a release artifact.
+- Live checks in that unpacked build (2026-12-26): Settings → Voice rendered;
+  **Speak replies** enabled; Piper voice, Speaker ID, speed, pause and volume
+  controls shown; **Test voice** played and completed; changing Speaker ID and
+  Volume persisted and restored through the UI; `Ctrl+Alt+Space` started
+  listening (~3.2 s cold) and stopped it; a typed native OpenCode Go request
+  (`deepseek-v4.1-flash`) returned and spoke its reply; a quiet full-duplex
+  request returned and spoke “full duplex confirmed.” while the bar stayed
+  listening for 10 s afterwards with no self-trigger; and
+  `<user data>/opencode-session` was created. An earlier run produced an extra
+  reply when someone at the computer spoke during the test; a quiet rerun
+  produced no echo.
+- Still to verify before wider sharing: signed installer/release packaging,
+  a clean interactive smoke pass, and real macOS/Linux runs. SAPI was verified
+  by real WAV synthesis on Windows rather than through the Settings preview.
 - Automated Piper download/extract is Windows x64 only; macOS/Linux need a
   manually installed Piper and `--from`. SAPI is Windows-only.
 
