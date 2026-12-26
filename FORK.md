@@ -148,5 +148,40 @@ header added by Opensky), and HTTP or non-default ports never receive it.
 - Automated Piper download/extract is Windows x64 only; macOS/Linux need a
   manually installed Piper and `--from`. SAPI is Windows-only.
 
+## Community PR and fork scan (2026-12-26)
+
+I checked the open upstream PRs and active forks before deciding what to borrow.
+Nothing from them is copied into this fork yet.
+
+- **Open upstream PRs:** `#873` (saadkamal, real scrolls ending with “Did that
+  work?”), `#871` (DeputyFifeofMayberry, draft: let an API-key/custom-server AI
+  correct each bad reply once), `#850` (saadkamal, cookie consent and voice
+  approval), `#826` (ravikiran-pro, draft: COSMIC Wayland portal). `#873`,
+  `#850` and `#826` are upstream bug/platform work best left to their authors.
+  **`#871` is the most relevant to our OpenCode Go gateway** because it
+  improves recovery from cut-off/empty replies, but it touches the streaming
+  core and is still a draft; revisit it when it is ready.
+- **`devendratiwaritech-max/copy-from-saadkamal`** (11 commits ahead, 638
+  behind): “Speak final replies aloud” uses browser `speechSynthesis` in the
+  bar. Our fork supersedes that with local Piper/SAPI voices, reply-only
+  filtering, stop controls and renderer playback. Its separate “Stream Gemini
+  Live audio replies” uses the bar’s WebAudio context for live model audio,
+  which is a possible idea if live-voice audio support is added later.
+- **`Rublev13/Open-Sky-Next`** (40 ahead, 516 behind): a rebranded fork with
+  local Russian STT (GigaAM), LM Studio/local-model discovery, MCP controls and
+  many platform changes. Our Piper voice picker already accepts any installed
+  Piper voice; local model discovery is worth reimplementing as a small
+  standalone feature if wanted, not cherry-picking from this diverged branch.
+- **`huowangque/opensky`** (17 ahead, 509 behind): cloud speech APIs, DeepSeek
+  thinking, Windows action changes. Cloud speech conflicts with this fork’s
+  local-first speech goal and much of the Windows work predates current
+  upstream fixes; skip for now.
+- **`farazkayan/OpenSky-Next`** (44 ahead, 518 behind) and
+  **`Henri178/GhostCursor`**: general agent-session/input redesigns and
+  Office-preview/Cursor experiments. Too broad or outside the voice/gateway
+  scope; revisit later if needed.
+- **`raffaalkauts/kaededive`** and **`TPSGroup-ti/opensky`**: theme/rename and
+  unrelated FastAPI work; not relevant.
+
 Upstream focus (until 31 December 2026) is bug fixes; these are fork
 customizations and are not being submitted upstream yet.
